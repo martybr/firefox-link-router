@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Link Router",
+  "version": "1.0.0",
+  "description": "Opens ext+linkrouter: links in a named Firefox container and tab group, only for the hosts and containers you allowed.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{2558e155-2604-48a4-b9a5-6b067ebbe813}",
+      "strict_min_version": "139.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "permissions": ["contextualIdentities", "cookies", "storage", "tabGroups"],
+  "protocol_handlers": [
+    {
+      "protocol": "ext+linkrouter",
+      "name": "Link Router",
+      "uriTemplate": "/open.html#%s"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}

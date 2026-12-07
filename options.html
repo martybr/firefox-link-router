@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Link Router: options</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <h1>Link Router</h1>
+  <p>
+    Opens links like <code>ext+linkrouter:container=Work&amp;group=PR%20reviews&amp;url=https%3A%2F%2Fgithub.com%2F…</code>
+    in that container and tab group. Any web page can contain such a link, so only https links to the hosts below are
+    opened, and only in the containers below. Tab groups need no permission: a missing one is made. Leave out
+    <code>container=</code> to only use a tab group.
+  </p>
+  <p class="hint">
+    With Multi-Account Containers: when a site is set to "Always open in" a container, name that same container in
+    its links. Otherwise the site is reopened in a new tab in that container, outside the tab group.
+  </p>
+  <label for="hosts">Allowed hosts, one per line (exact names, such as <code>github.com</code>)</label>
+  <textarea id="hosts" rows="6" spellcheck="false"></textarea>
+  <label for="containers">Allowed containers, one per line (names as in Firefox, case matters)</label>
+  <textarea id="containers" rows="6" spellcheck="false"></textarea>
+  <p class="hint" id="available"></p>
+  <p><button id="save">Save</button> <span id="status"></span></p>
+</body>
+</html>

@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light dark;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+body {
+  max-width: 46rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+label {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: 14px/1.4 ui-monospace, monospace;
+}
+
+.target {
+  word-break: break-all;
+  opacity: 0.8;
+}
+
+.hint {
+  opacity: 0.8;
+}

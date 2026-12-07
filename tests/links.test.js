@@ -1,8 +1,8 @@
-// Run: node --test tests
+// Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isAllowed, linkFromHash, parseLink, parseList } from "../links.js";
+import { cameFromPage, findContainer, isAllowed, linkFromHash, parseHosts, parseLink, parseList } from "../links.js";
 
 // What a program sends: quote(container, safe="") and quote(url, safe="").
 const URL_ = "https://github.com/example/repo/pull/1?tab=files&x=a+b#discussion_r1";
@@ -43,6 +43,9 @@ test("links that are refused", () => {
     ["ext+linkrouter:container=Work&url=https%3A%2F%2Fa%3Ab%40github.com%2F", /user name or password/],
     ["ext+linkrouter:container=Work&url=https%3A%2F%2Fgithub.com%3A8443%2Fx", /port \(8443\)/],
     [`ext+linkrouter:group=${"x".repeat(101)}&url=https%3A%2F%2Fgithub.com%2F`, /longer than 100 characters/],
+    ["ext+linkrouter:group=a%E2%80%AEb&url=https%3A%2F%2Fgithub.com%2F", /control or text direction characters/],
+    ["ext+linkrouter:group=a%0Ab&url=https%3A%2F%2Fgithub.com%2F", /control or text direction characters/],
+    ["ext+linkrouter:group=a%00b&url=https%3A%2F%2Fgithub.com%2F", /control or text direction characters/],
   ];
   for (const [link, error] of cases) {
     assert.throws(() => parseLink(link), error, link);
@@ -63,4 +66,38 @@ test("a list from the options page", () => {
   assert.deepEqual(parseList(" GitHub.com \n\nawx.example.com, github.com\n", true), ["github.com", "awx.example.com"]);
   assert.deepEqual(parseList("Work\nwork\n Work "), ["Work", "work"]);
   assert.deepEqual(parseList(undefined), []);
+});
+
+test("the scheme in any case, a + as a space and other scripts and emoji in names", () => {
+  const link = parseLink("EXT+LinkRouter:container=My+Work&group=R%C3%A9visions+%F0%9F%91%A8%E2%80%8D%F0%9F%92%BB" +
+    "&url=https%3A%2F%2Fgithub.com%2F");
+  assert.equal(link.container, "My Work");
+  assert.equal(link.group, "R\u00e9visions \u{1f468}\u200d\u{1f4bb}");
+});
+
+test("an international host is compared in its xn-- form", () => {
+  const link = parseLink(`ext+linkrouter:group=a&url=${encodeURIComponent("https://m\u00fcnchen.de/")}`);
+  assert.equal(link.host, "xn--mnchen-3ya.de");
+  assert.equal(isAllowed(link.host, parseHosts("M\u00fcnchen.de").hosts, true), true);
+});
+
+test("the hosts from the options page: only plain host names", () => {
+  assert.deepEqual(parseHosts(" GitHub.com \n\nawx.example.com, github.com\n192.168.1.1\n[::1]\n"),
+    { hosts: ["github.com", "awx.example.com", "192.168.1.1", "[::1]"], invalid: [] });
+  const invalid = ["https://github.com", "github.com/", "github.com/x", "github.com.", "github.com:443",
+    "*.github.com", "me@github.com", "git hub.com", "github.com?", "github.com#"];
+  assert.deepEqual(parseHosts(invalid.join("\n")), { hosts: [], invalid });
+  assert.deepEqual(parseHosts(undefined), { hosts: [], invalid: [] });
+});
+
+test("a container is found by its name without spaces around it; the first one when there are several", () => {
+  const identities = [{ name: "Personal", cookieStoreId: "c1" }, { name: " Work ", cookieStoreId: "c2" },
+    { name: "Work", cookieStoreId: "c3" }];
+  assert.equal(findContainer(identities, "Work").cookieStoreId, "c2");
+  assert.equal(findContainer(identities, "work"), undefined);
+});
+
+test("a tab with a history means the link came from a web page", () => {
+  assert.equal(cameFromPage(1), false);
+  assert.equal(cameFromPage(2), true);
 });

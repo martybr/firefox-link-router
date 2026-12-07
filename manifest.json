@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Link Router",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Opens ext+linkrouter: links in a named Firefox container and tab group, only for the hosts and containers you allowed.",
   "homepage_url": "https://github.com/martybr/firefox-link-router",
   "icons": {

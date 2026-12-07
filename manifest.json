@@ -3,6 +3,12 @@
   "name": "Link Router",
   "version": "1.0.0",
   "description": "Opens ext+linkrouter: links in a named Firefox container and tab group, only for the hosts and containers you allowed.",
+  "homepage_url": "https://github.com/martybr/firefox-link-router",
+  "icons": {
+    "48": "icons/link-router.svg",
+    "96": "icons/link-router.svg",
+    "128": "icons/link-router-128.png"
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "{2558e155-2604-48a4-b9a5-6b067ebbe813}",

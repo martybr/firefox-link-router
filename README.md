@@ -63,6 +63,21 @@ only for you.
 
 For a new version, raise `version` in `manifest.json` and sign again.
 
+## Publishing on addons.mozilla.org (listed)
+
+`meta.json` holds the listing for the first listed version: summary, description, category, homepage and the MIT
+license. It is not part of the add-on itself.
+
+```sh
+npm test && npm run lint
+WEB_EXT_API_KEY=… WEB_EXT_API_SECRET=… npx --yes web-ext@8 sign --channel listed --amo-metadata meta.json \
+  --ignore-files tests package.json README.md meta.json
+```
+
+Later versions need no metadata. The icon is `icons/link-router.svg`; `icons/link-router-128.png` is the same icon as
+PNG, made with `sips -s format png -z 128 128 icons/link-router.svg --out icons/link-router-128.png`, because the
+listing only takes PNG or JPEG.
+
 Tab groups need Firefox 139 or later (`tabs.group()` and the `tabGroups` API).
 
 ## Development

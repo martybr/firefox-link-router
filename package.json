@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests",
-    "lint": "npx --yes web-ext@8 lint --ignore-files tests package.json README.md",
-    "build": "npx --yes web-ext@8 build --overwrite-dest --ignore-files tests package.json README.md"
+    "lint": "npx --yes web-ext@8 lint --ignore-files tests package.json README.md meta.json",
+    "build": "npx --yes web-ext@8 build --overwrite-dest --ignore-files tests package.json README.md meta.json"
   }
 }

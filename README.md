@@ -92,9 +92,10 @@ Later versions need no metadata. The icon is `icons/link-router.svg`; `icons/lin
 PNG, made with `sips -s format png -z 128 128 icons/link-router.svg --out icons/link-router-128.png`, because the
 listing only takes PNG or JPEG.
 
-The add-on needs Firefox 142 or later (`strict_min_version` in `manifest.json`): tab groups (`tabs.group()` and
-the `tabGroups` API) came with Firefox 139, but the `data_collection_permissions` key in the manifest is only
-supported from 140 on desktop and 142 on Android.
+The add-on needs Firefox 140 or later, so it also runs on Firefox ESR 140 (`strict_min_version` under `gecko` in
+`manifest.json`): tab groups (`tabs.group()` and the `tabGroups` API) came with Firefox 139, but the
+`data_collection_permissions` key in the manifest is only supported from 140 on desktop. Firefox for Android supports
+that key from 142, so `gecko_android` sets 142 there; without it `web-ext lint` warns about Android.
 
 ## Development
 

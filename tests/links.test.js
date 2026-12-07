@@ -1,4 +1,4 @@
-// Run: node --test tests
+// Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

@@ -3,6 +3,14 @@
 export const SCHEME = "ext+linkrouter:";
 export const MAX_GROUP_TITLE = 100;
 
+// Characters that can make a title show as something else than it is: control characters (such as a new line) and
+// the characters that change the direction of text.
+const UNSAFE_IN_TITLE = /[\p{Cc}\p{Bidi_Control}]/u;
+
+// What a host on the options page may not contain: it is a name, not a URL, and matched exactly (no wildcards).
+const NOT_IN_HOST = /[\s/\\:@?#*]/;
+const IPV6_HOST = /^\[[0-9a-f:.]+\]$/i;
+
 // Hosts and containers that are allowed when nothing is saved yet. A container is allowed with the button on the
 // page that opens the link (a click by you; a web page can't click there), a host only on the options page.
 export const DEFAULTS = { hosts: ["github.com"], containers: [] };
@@ -35,6 +43,9 @@ export function parseLink(raw) {
   if (group.length > MAX_GROUP_TITLE) {
     throw new Error(`the tab group title is longer than ${MAX_GROUP_TITLE} characters`);
   }
+  if (UNSAFE_IN_TITLE.test(group)) {
+    throw new Error("the tab group title has control or text direction characters");
+  }
   if (!target) {
     throw new Error("the link has no url");
   }
@@ -63,6 +74,48 @@ export function parseList(text, lower = false) {
     .map((item) => (lower ? item.trim().toLowerCase() : item.trim()))
     .filter(Boolean);
   return [...new Set(items)];
+}
+
+// The allowed hosts from the options page, in the form a link's host has (lower case, an international name as
+// "xn--…"): { hosts, invalid }. invalid has the entries that are not a plain host name, such as "https://github.com",
+// "github.com/", "github.com:443", "*.github.com" or "github.com." (a host is matched exactly).
+export function parseHosts(text) {
+  const hosts = [];
+  const invalid = [];
+  for (const entry of parseList(text)) {
+    const host = hostName(entry);
+    if (host) {
+      hosts.push(host);
+    } else {
+      invalid.push(entry);
+    }
+  }
+  return { hosts: [...new Set(hosts)], invalid };
+}
+
+function hostName(entry) {
+  if ((NOT_IN_HOST.test(entry) && !IPV6_HOST.test(entry)) || entry.endsWith(".")) {
+    return "";
+  }
+  try {
+    const url = new URL(`https://${entry}/`);
+    return url.href === `https://${url.hostname}/` ? url.hostname : "";
+  } catch {
+    return "";
+  }
+}
+
+// The container with this name. Names are compared without spaces around them, like the name in the link and the
+// names in the list of allowed containers. Firefox allows several containers with one name: the first one is taken.
+export function findContainer(identities, name) {
+  return identities.find((identity) => identity.name.trim() === name);
+}
+
+// A link from a web page (a click there, or the page itself) loads the handler page in the tab of that page, so that
+// tab has a history; a link from outside Firefox or opened in a new tab gets a tab without one. A link from a web
+// page is only opened after a click on the handler page, so a web page can't open tabs on its own.
+export function cameFromPage(historyLength) {
+  return historyLength > 1;
 }
 
 export function isAllowed(value, allowed, lower = false) {

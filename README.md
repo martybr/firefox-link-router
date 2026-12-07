@@ -27,15 +27,26 @@ Another program can open a link in the right place by running, on macOS,
 Any web page can contain an `ext+linkrouter:` link, so the add-on only opens a link when:
 
 - the URL is `https`, without a user name, password or port;
-- a tab group title has at most 100 characters;
+- a tab group title has at most 100 characters and no control or text direction characters;
 - the page that handles the link is not inside a frame (so a web page can't trick you into clicking its button);
 - its host is on the list of allowed hosts (exact names; only `github.com` by default);
-- the container exists and is on the list of allowed containers (empty by default).
+- the container exists and is on the list of allowed containers (empty by default);
+- you click **Open** on the page that handles the link, when the link comes from a web page (the tab has a history).
+  A link from outside Firefox, or one opened in a new tab, opens at once.
 
 Hosts and containers are set on the options page (`about:addons` → Link Router → Options). When a link names
 a container that isn't allowed yet, the page that opens offers a button to allow it: you have to click that
 yourself, and a web page can't do it for you. A host can only be added on the options page. Everything that is
 refused stays on that page with the reason.
+
+A host on the options page is an exact host name such as `github.com`: an entry with a scheme, path, port or
+wildcard is not saved.
+
+What these checks do not cover:
+
+- Only the URL in the link is checked. When that page redirects, the tab follows it to any host, in the container.
+- A container is allowed by its name. Firefox allows several containers with one name: the first one is used, and
+  a container that is renamed to an allowed name is allowed too.
 
 ## Trying it without signing
 
@@ -54,10 +65,13 @@ only for you.
 2. Check and sign (with the keys in your environment, never in a file in this folder):
 
    ```sh
-   npm run lint
-   WEB_EXT_API_KEY=… WEB_EXT_API_SECRET=… npx --yes web-ext@8 sign --channel unlisted \
-     --ignore-files tests package.json README.md
+   npm ci
+   npm test && npm run lint
+   WEB_EXT_API_KEY=… WEB_EXT_API_SECRET=… npx --no-install web-ext sign --channel unlisted
    ```
+
+   `npm ci` installs the exact `web-ext` version of `package-lock.json`; `--no-install` makes sure that one is
+   used and nothing is downloaded while the keys are set.
 
 3. Open the `.xpi` from `web-ext-artifacts/` in Firefox and install it. Remove the temporary add-on first.
 
@@ -69,19 +83,28 @@ For a new version, raise `version` in `manifest.json` and sign again.
 license. It is not part of the add-on itself.
 
 ```sh
+npm ci
 npm test && npm run lint
-WEB_EXT_API_KEY=… WEB_EXT_API_SECRET=… npx --yes web-ext@8 sign --channel listed --amo-metadata meta.json \
-  --ignore-files tests package.json README.md meta.json
+WEB_EXT_API_KEY=… WEB_EXT_API_SECRET=… npx --no-install web-ext sign --channel listed --amo-metadata meta.json
 ```
 
 Later versions need no metadata. The icon is `icons/link-router.svg`; `icons/link-router-128.png` is the same icon as
 PNG, made with `sips -s format png -z 128 128 icons/link-router.svg --out icons/link-router-128.png`, because the
 listing only takes PNG or JPEG.
 
-Tab groups need Firefox 139 or later (`tabs.group()` and the `tabGroups` API).
+The add-on needs Firefox 142 or later (`strict_min_version` in `manifest.json`): tab groups (`tabs.group()` and
+the `tabGroups` API) came with Firefox 139, but the `data_collection_permissions` key in the manifest is only
+supported from 140 on desktop and 142 on Android.
 
 ## Development
 
-- `links.js`: the checks of a link, without browser APIs; `npm test` (or `node --test tests`) tests them.
+`npm ci` installs the tools (`web-ext` and ESLint, exact versions). `npm test` runs the tests, `npm run lint` runs
+ESLint and `web-ext lint`, `npm run build` makes the zip. The files that are not part of the add-on are listed once,
+under `webExt.ignoreFiles` in `package.json`. GitHub Actions runs the tests and the lint on every push to `main` and
+every pull request (`.github/workflows/ci.yml`).
+
+- `links.js`: the checks of a link and of the options, without browser APIs.
+- `tabs.js`: opens the tab in the container and the tab group; tested with a stand-in for the browser APIs.
+- `storage.js`: the allowed hosts and containers, in `browser.storage.local`.
 - `open.html`/`open.js`: the page Firefox opens for a link (`protocol_handlers` in `manifest.json`).
-- `options.html`/`options.js`: the allowed hosts and containers, in `browser.storage.local`.
+- `options.html`/`options.js`: the options page.

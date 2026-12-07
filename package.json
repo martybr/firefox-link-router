@@ -4,7 +4,24 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests",
-    "lint": "npx --yes web-ext@8 lint --ignore-files tests package.json README.md meta.json",
-    "build": "npx --yes web-ext@8 build --overwrite-dest --ignore-files tests package.json README.md meta.json"
+    "eslint": "eslint .",
+    "lint": "eslint . && web-ext lint",
+    "build": "web-ext build --overwrite-dest"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "web-ext": "10.8.0"
+  },
+  "webExt": {
+    "ignoreFiles": [
+      "tests",
+      "package.json",
+      "package-lock.json",
+      "eslint.config.js",
+      "README.md",
+      "meta.json"
+    ]
   }
 }

@@ -21,7 +21,8 @@
       "package-lock.json",
       "eslint.config.js",
       "README.md",
-      "meta.json"
+      "meta.json",
+      "web-ext-artifacts"
     ]
   }
 }

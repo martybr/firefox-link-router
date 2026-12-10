@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  cameFromPage, findContainer, isAllowed, linkFromHash, parseContainers, parseHosts, parseLink, parseList,
+  findContainer, isAllowed, linkFromHash, parseContainers, parseHosts, parseLink, parseList, whyAsk,
 } from "../links.js";
 
 // What a program sends: quote(container, safe="") and quote(url, safe="").
@@ -109,7 +109,22 @@ test("a container is found by its name without spaces around it; the first one w
   assert.equal(findContainer(identities, "work"), undefined);
 });
 
-test("a tab with a history means the link came from a web page", () => {
-  assert.equal(cameFromPage(1), false);
-  assert.equal(cameFromPage(2), true);
+// What the handler page sees for a link from outside Firefox: a first load in a new tab of a normal window.
+const OUTSIDE = { historyLength: 1, openerTabId: undefined, windowType: "normal", navigationType: "navigate" };
+
+test("a link from outside Firefox opens at once", () => {
+  assert.equal(whyAsk(OUTSIDE), "");
+  assert.equal(whyAsk({ historyLength: 1 }), "");
+});
+
+test("a link from a web page waits for a click: a history, an opener or a popup window", () => {
+  assert.equal(whyAsk({ ...OUTSIDE, historyLength: 2 }), "page");
+  assert.equal(whyAsk({ ...OUTSIDE, openerTabId: 12 }), "page");
+  assert.equal(whyAsk({ ...OUTSIDE, windowType: "popup" }), "page");
+});
+
+test("a handler page that is reloaded or restored waits for a click", () => {
+  assert.equal(whyAsk({ ...OUTSIDE, navigationType: "reload" }), "again");
+  assert.equal(whyAsk({ ...OUTSIDE, navigationType: "back_forward" }), "again");
+  assert.equal(whyAsk({ ...OUTSIDE, historyLength: 2, navigationType: "back_forward" }), "page");
 });

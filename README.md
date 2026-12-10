@@ -33,8 +33,10 @@ Any web page can contain an `ext+linkrouter:` link, so the add-on only opens a l
 - the page that handles the link is not inside a frame (so a web page can't trick you into clicking its button);
 - its host is on the list of allowed hosts (exact names; only `github.com` by default);
 - the container exists and is on the list of allowed containers (empty by default);
-- you click **Open** on the page that handles the link, when the link comes from a web page (the tab has a history).
-  A link from outside Firefox, or one opened in a new tab, opens at once.
+- you click **Open** on the page that handles the link, when the link comes from a web page (the tab has a history,
+  was opened from another tab in its window or is a popup window) or when that page is reloaded or restored with its
+  tab. The button takes a click once the page has been visible for half a second. A link from outside Firefox opens
+  at once.
 
 Hosts and containers are set on the options page (`about:addons` → Link Router → Options). When a link names
 a container that isn't allowed yet, the page that opens offers a button to allow it: you have to click that
@@ -46,6 +48,8 @@ wildcard is not saved.
 
 What these checks do not cover:
 
+- A link that a web page opens in a new window (Shift+click) looks like a link from outside Firefox and opens at
+  once.
 - Only the URL in the link is checked. When that page redirects, the tab follows it to any host, in the container.
 - A container is allowed by its name. Firefox allows several containers with one name: the first one is used, and
   a container that is renamed to an allowed name is allowed too.

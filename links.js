@@ -132,11 +132,18 @@ export function findContainer(identities, name) {
   return identities.find((identity) => identity.name.trim() === name);
 }
 
-// A link from a web page (a click there, or the page itself) loads the handler page in the tab of that page, so that
-// tab has a history; a link from outside Firefox or opened in a new tab gets a tab without one. A link from a web
-// page is only opened after a click on the handler page, so a web page can't open tabs on its own.
-export function cameFromPage(historyLength) {
-  return historyLength > 1;
+// Why a link waits for a click on the handler page, or "" when it opens at once.
+// "page": the link comes from a web page. That loads the handler page in the tab of the page (a history), in a tab
+// the page opened (an opener) or in a popup window. A link from outside Firefox gets a new tab with none of these.
+// "again": the handler page is reloaded or came back with a restored tab, so it may have opened its link before.
+export function whyAsk({ historyLength, openerTabId, windowType, navigationType }) {
+  if (historyLength > 1 || openerTabId != null || windowType === "popup") {
+    return "page";
+  }
+  if (navigationType === "reload" || navigationType === "back_forward") {
+    return "again";
+  }
+  return "";
 }
 
 export function isAllowed(value, allowed, lower = false) {

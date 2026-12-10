@@ -1,11 +1,14 @@
 // The checks of a link, without browser APIs, so they can be tested with node (tests/links.test.js).
 
 export const SCHEME = "ext+linkrouter:";
-export const MAX_GROUP_TITLE = 100;
+export const MAX_NAME = 100;
 
-// Characters that can make a title show as something else than it is: control characters (such as a new line) and
+// An "&" that is not escaped in the url of a link adds a part that is not one of these.
+const PARTS = ["container", "group", "url"];
+
+// Characters that can make a name show as something else than it is: control characters (such as a new line) and
 // the characters that change the direction of text.
-const UNSAFE_IN_TITLE = /[\p{Cc}\p{Bidi_Control}]/u;
+const UNSAFE_IN_NAME = /[\p{Cc}\p{Bidi_Control}]/u;
 
 // What a host on the options page may not contain: it is a name, not a URL, and matched exactly (no wildcards).
 const NOT_IN_HOST = /[\s/\\:@?#*]/;
@@ -34,18 +37,21 @@ export function parseLink(raw) {
     throw new Error(`not a ${SCHEME} link`);
   }
   const params = new URLSearchParams(raw.slice(SCHEME.length));
+  const parts = [...params.keys()];
+  if (parts.some((part) => !PARTS.includes(part))) {
+    throw new Error("the link has more than a container, a group and a url (is the url escaped?)");
+  }
+  if (new Set(parts).size !== parts.length) {
+    throw new Error("the link has a container, a group or a url twice");
+  }
   const container = (params.get("container") || "").trim();
   const group = (params.get("group") || "").trim();
   const target = (params.get("url") || "").trim();
   if (!container && !group) {
     throw new Error("the link names no container and no tab group");
   }
-  if (group.length > MAX_GROUP_TITLE) {
-    throw new Error(`the tab group title is longer than ${MAX_GROUP_TITLE} characters`);
-  }
-  if (UNSAFE_IN_TITLE.test(group)) {
-    throw new Error("the tab group title has control or text direction characters");
-  }
+  checkName("container name", container);
+  checkName("tab group title", group);
   if (!target) {
     throw new Error("the link has no url");
   }
@@ -65,6 +71,16 @@ export function parseLink(raw) {
     throw new Error(`links with a port (${url.port}) are not opened`);
   }
   return { container, group, url: url.href, host: url.hostname.toLowerCase() };
+}
+
+// A name from a link is shown on the handler page, and a tab group title in Firefox itself.
+function checkName(what, name) {
+  if (name.length > MAX_NAME) {
+    throw new Error(`the ${what} is longer than ${MAX_NAME} characters`);
+  }
+  if (UNSAFE_IN_NAME.test(name)) {
+    throw new Error(`the ${what} has control or text direction characters`);
+  }
 }
 
 // One entry per line (or comma), trimmed, without empty lines and doubles.

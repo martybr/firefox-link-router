@@ -26,8 +26,10 @@ Another program can open a link in the right place by running, on macOS,
 
 Any web page can contain an `ext+linkrouter:` link, so the add-on only opens a link when:
 
+- it has a container, a tab group and a URL at most once and nothing else (an `&` that is not escaped in the URL
+  would cut the URL short);
 - the URL is `https`, without a user name, password or port;
-- a tab group title has at most 100 characters and no control or text direction characters;
+- a container name and a tab group title have at most 100 characters and no control or text direction characters;
 - the page that handles the link is not inside a frame (so a web page can't trick you into clicking its button);
 - its host is on the list of allowed hosts (exact names; only `github.com` by default);
 - the container exists and is on the list of allowed containers (empty by default);

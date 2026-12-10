@@ -46,6 +46,11 @@ test("links that are refused", () => {
     ["ext+linkrouter:group=a%E2%80%AEb&url=https%3A%2F%2Fgithub.com%2F", /control or text direction characters/],
     ["ext+linkrouter:group=a%0Ab&url=https%3A%2F%2Fgithub.com%2F", /control or text direction characters/],
     ["ext+linkrouter:group=a%00b&url=https%3A%2F%2Fgithub.com%2F", /control or text direction characters/],
+    [`ext+linkrouter:container=${"x".repeat(101)}&url=https%3A%2F%2Fgithub.com%2F`, /container name is longer/],
+    ["ext+linkrouter:container=a%E2%80%AEb&url=https%3A%2F%2Fgithub.com%2F", /container name has control or text/],
+    ["ext+linkrouter:group=a&url=https://github.com/x?a=1&b=2", /more than a container, a group and a url/],
+    ["ext+linkrouter:group=a&url=https%3A%2F%2Fgithub.com%2F&url=https%3A%2F%2Fgithub.com%2Fx", /twice/],
+    ["ext+linkrouter:container=Work&container=Other&url=https%3A%2F%2Fgithub.com%2F", /twice/],
   ];
   for (const [link, error] of cases) {
     assert.throws(() => parseLink(link), error, link);

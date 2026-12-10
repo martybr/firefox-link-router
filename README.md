@@ -100,8 +100,11 @@ listing only takes PNG or JPEG.
 
 The add-on needs Firefox 140 or later, so it also runs on Firefox ESR 140 (`strict_min_version` under `gecko` in
 `manifest.json`): tab groups (`tabs.group()` and the `tabGroups` API) came with Firefox 139, but the
-`data_collection_permissions` key in the manifest is only supported from 140 on desktop. Firefox for Android supports
-that key from 142, so `gecko_android` sets 142 there; without it `web-ext lint` warns about Android.
+`data_collection_permissions` key in the manifest is only supported from 140 on desktop.
+
+The add-on is for desktop Firefox only: Firefox for Android has no containers, tab groups or windows for an add-on.
+That is why the manifest has no `gecko_android` key, which is what makes an add-on available on Android. `web-ext lint`
+warns about Android without it, and that warning can stay.
 
 ## Development
 

@@ -46,10 +46,20 @@ refused stays on that page with the reason.
 A host on the options page is an exact host name such as `github.com`: an entry with a scheme, path, port or
 wildcard is not saved.
 
+Before any of this, Firefox itself asks whether a web page may open `ext+linkrouter:` links at all ("Allow this
+site to open the ext+linkrouter link?"). A link from outside Firefox doesn't get that question.
+
 What these checks do not cover:
 
-- A link that a web page opens in a new window (Shift+click) looks like a link from outside Firefox and opens at
-  once.
+- The **Open** click for links from web pages is best effort. Firefox only reports the tab that opened the handler
+  page while that tab is still open and in the same window, so these links look like links from outside Firefox
+  and open at once:
+  - a link that a web page opens in a new window (Shift+click);
+  - a link that a web page opens in a new tab, when that page has closed itself before the handler page runs;
+  - a link opened from a popup window, whose new tab lands in another window.
+- An `&` that is not escaped in the URL is only refused when the part after it is not named `container`, `group` or
+  `url`: in `group=G&url=https://github.com/x?a=1&container=Work` the URL ends at `a=1` and the container is
+  `Work`. A program that sends links has to escape the URL (`quote(url, safe="")`).
 - Only the URL in the link is checked. When that page redirects, the tab follows it to any host, in the container.
 - A container is allowed by its name. Firefox allows several containers with one name: the first one is used, and
   a container that is renamed to an allowed name is allowed too.

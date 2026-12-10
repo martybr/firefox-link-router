@@ -8,19 +8,24 @@ const LINK = { url: "https://github.com/", group: "PRs" };
 
 // A stand-in for the browser APIs that tabs.js uses. groups: the tab groups that exist; grouping: what tabs.group()
 // does with a tab ("ok", "ignore": no error but the tab is not grouped, "gone": the existing group is closed).
-function fakeBrowser({ groups = [], grouping = "ok" } = {}) {
+// focus: what windows.update() does ("ok", "fails").
+function fakeBrowser({ groups = [], grouping = "ok", focus = "ok" } = {}) {
   const calls = [];
   const tabs = new Map();
+  let nextTabId = 7;
   let nextGroupId = 100;
   globalThis.browser = {
     tabGroups: {
       query: async () => groups,
-      update: async (groupId, props) => calls.push(["tabGroups.update", groupId, props]),
+      update: async (groupId, props) => {
+        calls.push(["tabGroups.update", groupId, props]);
+        Object.assign(groups.find((group) => group.id === groupId) || {}, props);
+      },
     },
     tabs: {
       create: async (props) => {
         calls.push(["tabs.create", props]);
-        const tab = { id: 7, windowId: props.windowId ?? 1, groupId: -1 };
+        const tab = { id: nextTabId++, windowId: props.windowId ?? 1, groupId: -1 };
         tabs.set(tab.id, tab);
         return tab;
       },
@@ -29,9 +34,13 @@ function fakeBrowser({ groups = [], grouping = "ok" } = {}) {
         if (groupId !== undefined && grouping === "gone") {
           throw new Error("no such group");
         }
+        const tab = tabs.get(tabIds[0]);
         const id = groupId ?? nextGroupId++;
+        if (groupId === undefined) {
+          groups.push({ id, windowId: tab.windowId });
+        }
         if (grouping !== "ignore") {
-          tabs.get(tabIds[0]).groupId = id;
+          tab.groupId = id;
         }
         return id;
       },
@@ -39,10 +48,27 @@ function fakeBrowser({ groups = [], grouping = "ok" } = {}) {
       remove: async (id) => calls.push(["tabs.remove", id]),
     },
     windows: {
-      update: async (windowId, props) => calls.push(["windows.update", windowId, props]),
+      update: async (windowId, props) => {
+        calls.push(["windows.update", windowId, props]);
+        if (focus === "fails") {
+          throw new Error("no such window");
+        }
+      },
     },
   };
   return calls;
+}
+
+// A stand-in for navigator.locks, which the handler pages share: one holder per name at a time.
+function fakeLocks() {
+  const last = new Map();
+  return {
+    request(name, work) {
+      const run = (last.get(name) || Promise.resolve()).then(work);
+      last.set(name, run.catch(() => {}));
+      return run;
+    },
+  };
 }
 
 afterEach(() => {
@@ -84,6 +110,37 @@ test("a group that was closed in the meantime is made again", async () => {
   assert.equal(await openLink(null, LINK, 1), undefined);
   assert.deepEqual(calls.slice(1),
     [["tabs.group", 5], ["tabs.group", undefined], ["tabGroups.update", 100, { title: "PRs" }]]);
+});
+
+test("a window that can't be focused leaves the tab in the existing group", async () => {
+  const calls = fakeBrowser({ groups: [{ id: 5, title: "PRs", windowId: 2 }], focus: "fails" });
+  assert.equal(await openLink(null, LINK, 1), undefined);
+  assert.deepEqual(calls.slice(1), [["tabs.group", 5], ["windows.update", 2, { focused: true }]]);
+});
+
+test("links for a new group that open together end up in one group", async () => {
+  const calls = fakeBrowser();
+  const locks = fakeLocks();
+  const problems = await Promise.all([openLink(null, LINK, 1, locks), openLink(null, LINK, 1, locks)]);
+  assert.deepEqual(problems, [undefined, undefined]);
+  assert.deepEqual(calls.filter(([name]) => name === "tabs.group"), [["tabs.group", undefined], ["tabs.group", 100]]);
+});
+
+test("a link still opens when the lock can't be taken", async () => {
+  const calls = fakeBrowser();
+  const locks = { request: async () => { throw new Error("no locks here"); } };
+  assert.equal(await openLink(null, LINK, 1, locks), undefined);
+  assert.deepEqual(calls.slice(1), [["tabs.group", undefined], ["tabGroups.update", 100, { title: "PRs" }]]);
+});
+
+test("a link that fails to open under the lock is not opened a second time", async () => {
+  const calls = fakeBrowser();
+  globalThis.browser.tabs.create = async () => {
+    calls.push(["tabs.create"]);
+    throw new Error("no tab");
+  };
+  await assert.rejects(openLink(null, LINK, 1, fakeLocks()), /no tab/);
+  assert.deepEqual(calls, [["tabs.create"]]);
 });
 
 test("a tab that Firefox did not group is reported", async () => {

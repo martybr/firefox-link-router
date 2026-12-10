@@ -1,6 +1,6 @@
 // The page Firefox opens for an ext+linkrouter: link: it checks the link, opens its URL in the container and the
 // tab group and closes itself. Anything that isn't allowed stays on this page with the reason.
-import { cameFromPage, findContainer, isAllowed, linkFromHash } from "./links.js";
+import { findContainer, isAllowed, linkFromHash, whyAsk } from "./links.js";
 import { loadSettings, saveSettings } from "./storage.js";
 import { leave, openLink } from "./tabs.js";
 
@@ -8,8 +8,14 @@ const message = document.getElementById("message");
 const target = document.getElementById("target");
 const action = document.getElementById("action");
 
-// Whether the link came from a web page: such a link is only opened after a click on this page.
-const fromPage = cameFromPage(history.length);
+// How long the page is visible before the button takes a click: a click meant for the page before must not land on it.
+const ARM_AFTER_MS = 500;
+
+// The keys are the reasons whyAsk() gives.
+const ASK = {
+  page: "This link comes from a web page. Open it only if you expected it.",
+  again: "This page was reloaded or restored. Its link may have been opened before.",
+};
 
 document.getElementById("options").addEventListener("click", () => browser.runtime.openOptionsPage());
 
@@ -17,10 +23,22 @@ function stop(text) {
   message.textContent = text;
 }
 
+function arm() {
+  if (document.visibilityState !== "visible") {
+    document.addEventListener("visibilitychange", arm, { once: true });
+    return;
+  }
+  setTimeout(() => {
+    action.disabled = false;
+  }, ARM_AFTER_MS);
+}
+
 // Shows the button; a click runs the work once and shows why when it fails.
 function offer(label, work) {
   action.textContent = label;
   action.hidden = false;
+  action.disabled = true;
+  arm();
   action.addEventListener("click", async () => {
     action.disabled = true;
     try {
@@ -38,7 +56,7 @@ async function openIn(identity, link) {
     stop(`Opened, but not in the tab group "${link.group}": ${problem}`);
     return;
   }
-  await leave(self, fromPage, () => history.back());
+  await leave(self, history.length > 1, () => history.back());
 }
 
 async function allowAndOpen(identity, name, link) {
@@ -92,12 +110,24 @@ async function main() {
       return;
     }
   }
-  if (fromPage) {
-    stop("This link comes from a web page. Open it only if you expected it.");
+  const why = whyAsk(await arrival());
+  if (why) {
+    stop(ASK[why]);
     offer("Open", () => openIn(identity, link));
     return;
   }
   await openIn(identity, link);
+}
+
+async function arrival() {
+  const self = await browser.tabs.getCurrent();
+  const win = self ? await browser.windows.get(self.windowId) : undefined;
+  return {
+    historyLength: history.length,
+    openerTabId: self?.openerTabId,
+    windowType: win?.type,
+    navigationType: performance.getEntriesByType("navigation")[0]?.type,
+  };
 }
 
 main().catch((err) => stop(`Not opened: ${err.message}`));

@@ -1,11 +1,14 @@
 // The checks of a link, without browser APIs, so they can be tested with node (tests/links.test.js).
 
 export const SCHEME = "ext+linkrouter:";
-export const MAX_GROUP_TITLE = 100;
+export const MAX_NAME = 100;
 
-// Characters that can make a title show as something else than it is: control characters (such as a new line) and
+// An "&" that is not escaped in the url of a link adds a part that is not one of these.
+const PARTS = ["container", "group", "url"];
+
+// Characters that can make a name show as something else than it is: control characters (such as a new line) and
 // the characters that change the direction of text.
-const UNSAFE_IN_TITLE = /[\p{Cc}\p{Bidi_Control}]/u;
+const UNSAFE_IN_NAME = /[\p{Cc}\p{Bidi_Control}]/u;
 
 // What a host on the options page may not contain: it is a name, not a URL, and matched exactly (no wildcards).
 const NOT_IN_HOST = /[\s/\\:@?#*]/;
@@ -34,18 +37,21 @@ export function parseLink(raw) {
     throw new Error(`not a ${SCHEME} link`);
   }
   const params = new URLSearchParams(raw.slice(SCHEME.length));
+  const parts = [...params.keys()];
+  if (parts.some((part) => !PARTS.includes(part))) {
+    throw new Error("the link has more than a container, a group and a url (is the url escaped?)");
+  }
+  if (new Set(parts).size !== parts.length) {
+    throw new Error("the link has a container, a group or a url twice");
+  }
   const container = (params.get("container") || "").trim();
   const group = (params.get("group") || "").trim();
   const target = (params.get("url") || "").trim();
   if (!container && !group) {
     throw new Error("the link names no container and no tab group");
   }
-  if (group.length > MAX_GROUP_TITLE) {
-    throw new Error(`the tab group title is longer than ${MAX_GROUP_TITLE} characters`);
-  }
-  if (UNSAFE_IN_TITLE.test(group)) {
-    throw new Error("the tab group title has control or text direction characters");
-  }
+  checkName("container name", container);
+  checkName("tab group title", group);
   if (!target) {
     throw new Error("the link has no url");
   }
@@ -67,13 +73,28 @@ export function parseLink(raw) {
   return { container, group, url: url.href, host: url.hostname.toLowerCase() };
 }
 
+// A name from a link is shown on the handler page, and a tab group title in Firefox itself.
+function checkName(what, name) {
+  if (name.length > MAX_NAME) {
+    throw new Error(`the ${what} is longer than ${MAX_NAME} characters`);
+  }
+  if (UNSAFE_IN_NAME.test(name)) {
+    throw new Error(`the ${what} has control or text direction characters`);
+  }
+}
+
 // One entry per line (or comma), trimmed, without empty lines and doubles.
-export function parseList(text, lower = false) {
+export function parseList(text, lower = false, separator = /[\n,]/) {
   const items = String(text || "")
-    .split(/[\n,]/)
+    .split(separator)
     .map((item) => (lower ? item.trim().toLowerCase() : item.trim()))
     .filter(Boolean);
   return [...new Set(items)];
+}
+
+// The allowed containers from the options page. A container name can have a comma in it, so only a new line ends one.
+export function parseContainers(text) {
+  return parseList(text, false, "\n");
 }
 
 // The allowed hosts from the options page, in the form a link's host has (lower case, an international name as
@@ -111,11 +132,18 @@ export function findContainer(identities, name) {
   return identities.find((identity) => identity.name.trim() === name);
 }
 
-// A link from a web page (a click there, or the page itself) loads the handler page in the tab of that page, so that
-// tab has a history; a link from outside Firefox or opened in a new tab gets a tab without one. A link from a web
-// page is only opened after a click on the handler page, so a web page can't open tabs on its own.
-export function cameFromPage(historyLength) {
-  return historyLength > 1;
+// Why a link waits for a click on the handler page, or "" when it opens at once.
+// "page": the link comes from a web page. That loads the handler page in the tab of the page (a history), in a tab
+// the page opened (an opener) or in a popup window. A link from outside Firefox gets a new tab with none of these.
+// "again": the handler page is reloaded or came back with a restored tab, so it may have opened its link before.
+export function whyAsk({ historyLength, openerTabId, windowType, navigationType }) {
+  if (historyLength > 1 || openerTabId != null || windowType === "popup") {
+    return "page";
+  }
+  if (navigationType === "reload" || navigationType === "back_forward") {
+    return "again";
+  }
+  return "";
 }
 
 export function isAllowed(value, allowed, lower = false) {

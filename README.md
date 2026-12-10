@@ -26,13 +26,17 @@ Another program can open a link in the right place by running, on macOS,
 
 Any web page can contain an `ext+linkrouter:` link, so the add-on only opens a link when:
 
+- it has a container, a tab group and a URL at most once and nothing else (an `&` that is not escaped in the URL
+  would cut the URL short);
 - the URL is `https`, without a user name, password or port;
-- a tab group title has at most 100 characters and no control or text direction characters;
+- a container name and a tab group title have at most 100 characters and no control or text direction characters;
 - the page that handles the link is not inside a frame (so a web page can't trick you into clicking its button);
 - its host is on the list of allowed hosts (exact names; only `github.com` by default);
 - the container exists and is on the list of allowed containers (empty by default);
-- you click **Open** on the page that handles the link, when the link comes from a web page (the tab has a history).
-  A link from outside Firefox, or one opened in a new tab, opens at once.
+- you click **Open** on the page that handles the link, when the link comes from a web page (the tab has a history,
+  was opened from another tab in its window or is a popup window) or when that page is reloaded or restored with its
+  tab. The button takes a click once the page has been visible for half a second. A link from outside Firefox opens
+  at once.
 
 Hosts and containers are set on the options page (`about:addons` → Link Router → Options). When a link names
 a container that isn't allowed yet, the page that opens offers a button to allow it: you have to click that
@@ -44,6 +48,8 @@ wildcard is not saved.
 
 What these checks do not cover:
 
+- A link that a web page opens in a new window (Shift+click) looks like a link from outside Firefox and opens at
+  once.
 - Only the URL in the link is checked. When that page redirects, the tab follows it to any host, in the container.
 - A container is allowed by its name. Firefox allows several containers with one name: the first one is used, and
   a container that is renamed to an allowed name is allowed too.
@@ -94,8 +100,11 @@ listing only takes PNG or JPEG.
 
 The add-on needs Firefox 140 or later, so it also runs on Firefox ESR 140 (`strict_min_version` under `gecko` in
 `manifest.json`): tab groups (`tabs.group()` and the `tabGroups` API) came with Firefox 139, but the
-`data_collection_permissions` key in the manifest is only supported from 140 on desktop. Firefox for Android supports
-that key from 142, so `gecko_android` sets 142 there; without it `web-ext lint` warns about Android.
+`data_collection_permissions` key in the manifest is only supported from 140 on desktop.
+
+The add-on is for desktop Firefox only: Firefox for Android has no containers, tab groups or windows for an add-on.
+That is why the manifest has no `gecko_android` key, which is what makes an add-on available on Android. `web-ext lint`
+warns about Android without it, and that warning can stay.
 
 ## Development
 

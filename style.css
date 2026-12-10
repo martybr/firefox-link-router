@@ -29,3 +29,7 @@ textarea {
 .hint {
   opacity: 0.8;
 }
+
+.lines {
+  white-space: pre-wrap;
+}

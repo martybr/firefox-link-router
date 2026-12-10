@@ -84,12 +84,17 @@ function checkName(what, name) {
 }
 
 // One entry per line (or comma), trimmed, without empty lines and doubles.
-export function parseList(text, lower = false) {
+export function parseList(text, lower = false, separator = /[\n,]/) {
   const items = String(text || "")
-    .split(/[\n,]/)
+    .split(separator)
     .map((item) => (lower ? item.trim().toLowerCase() : item.trim()))
     .filter(Boolean);
   return [...new Set(items)];
+}
+
+// The allowed containers from the options page. A container name can have a comma in it, so only a new line ends one.
+export function parseContainers(text) {
+  return parseList(text, false, "\n");
 }
 
 // The allowed hosts from the options page, in the form a link's host has (lower case, an international name as

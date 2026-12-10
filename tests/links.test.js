@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cameFromPage, findContainer, isAllowed, linkFromHash, parseHosts, parseLink, parseList } from "../links.js";
+import {
+  cameFromPage, findContainer, isAllowed, linkFromHash, parseContainers, parseHosts, parseLink, parseList,
+} from "../links.js";
 
 // What a program sends: quote(container, safe="") and quote(url, safe="").
 const URL_ = "https://github.com/example/repo/pull/1?tab=files&x=a+b#discussion_r1";
@@ -71,6 +73,11 @@ test("a list from the options page", () => {
   assert.deepEqual(parseList(" GitHub.com \n\nawx.example.com, github.com\n", true), ["github.com", "awx.example.com"]);
   assert.deepEqual(parseList("Work\nwork\n Work "), ["Work", "work"]);
   assert.deepEqual(parseList(undefined), []);
+});
+
+test("a container name keeps its comma: only a new line ends a name", () => {
+  assert.deepEqual(parseContainers("Work, EU\n Personal \n\nWork, EU\n"), ["Work, EU", "Personal"]);
+  assert.deepEqual(parseContainers(undefined), []);
 });
 
 test("the scheme in any case, a + as a space and other scripts and emoji in names", () => {

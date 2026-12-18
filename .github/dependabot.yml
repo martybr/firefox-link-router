@@ -1,0 +1,25 @@
+# Monthly pull requests that keep the development tools (ESLint, web-ext: none of them is in the extension) and
+# the GitHub Actions (pinned to commits) current, one pull request per kind. A release is proposed a week after it
+# came out (cooldown): a package taken over and published with bad code is usually found and pulled by then.
+# Security fixes don't wait for this: Dependabot security updates propose those at once.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      dev-tools:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
